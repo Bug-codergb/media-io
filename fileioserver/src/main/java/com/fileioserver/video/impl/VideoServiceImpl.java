@@ -1,5 +1,5 @@
 package com.fileioserver.video.impl;
-import com.baomidou.mybatisplus.spring.service.IService;
+
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 
 import com.fileioserver.video.entity.Video;

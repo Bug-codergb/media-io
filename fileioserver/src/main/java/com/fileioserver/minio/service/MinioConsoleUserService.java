@@ -1,7 +1,5 @@
 package com.fileioserver.minio.service;
 
-import com.fileioserver.minio.config.MinioProperties;
-
 import io.minio.admin.MinioAdminClient;
 import io.minio.admin.Status;
 import io.minio.admin.UserInfo;
