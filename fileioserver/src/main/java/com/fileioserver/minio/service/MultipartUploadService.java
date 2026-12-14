@@ -4,6 +4,8 @@ import com.fileioserver.minio.dto.*;
 
 import io.minio.*;
 import io.minio.Http.Method;
+import io.minio.messages.DeleteRequest;
+import io.minio.messages.DeleteResult;
 import io.minio.messages.Item;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -136,8 +138,8 @@ public class MultipartUploadService {
     }
 
     // 构建分片源列表（必须按序号排序）
-    List<ComposeSource> sources = IntStream.range(0, totalChunks)
-        .mapToObj(i -> ComposeSource.builder()
+    List<SourceObject> sources = IntStream.range(0, totalChunks)
+        .mapToObj(i -> SourceObject.builder()
             .bucket(bucket)
             .object(CHUNK_PREFIX + fileMd5 + "/" + i)
             .build())
@@ -222,20 +224,20 @@ public class MultipartUploadService {
   private void cleanChunksAsync(String bucket, String fileMd5, int totalChunks) {
     new Thread(() -> {
       try {
-        List<DeleteObject> objects = IntStream.range(0, totalChunks)
-            .mapToObj(i -> new DeleteObject(CHUNK_PREFIX + fileMd5 + "/" + i))
+        List<DeleteRequest.Object> objects = IntStream.range(0, totalChunks)
+            .mapToObj(i -> new DeleteRequest.Object(CHUNK_PREFIX + fileMd5 + "/" + i))
             .collect(Collectors.toList());
 
         // 批量删除
-        Iterable<Result<DeleteError>> results = minioClient.removeObjects(
+        Iterable<Result<DeleteResult.Error>> results = minioClient.removeObjects(
             RemoveObjectsArgs.builder()
                 .bucket(bucket)
                 .objects(objects)
                 .build());
 
         // 必须遍历才会真正执行删除
-        for (Result<DeleteError> result : results) {
-          DeleteError error = result.get();
+        for (Result<DeleteResult.Error> result : results) {
+          DeleteResult.Error error = result.get();
           if (error != null) {
             log.warn("删除分片失败: {}", error.objectName());
           }
