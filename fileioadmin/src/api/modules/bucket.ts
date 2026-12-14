@@ -5,3 +5,6 @@ export const getBuckets = (params: any) => {
 export const createBucket = (params: any) => {
   return http.post(`/minio/bucket/${params.bucket}?isPublic=${params.isPublic}`, {}, {})
 }
+export const deleteBucket=(id:string)=>{
+  return http.delete(`/minio/bucket/${id}`, {});
+}

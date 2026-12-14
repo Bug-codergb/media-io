@@ -50,6 +50,7 @@ export const initDynamicRouter = async () => {
         router.addRoute("layout", item as any);
       }
     });
+
   } catch (error) {
     // 当按钮 || 菜单请求出错时，重定向到登陆页
     userStore.setToken("");

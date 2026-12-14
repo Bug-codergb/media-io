@@ -1,4 +1,5 @@
 package com.fileioserver.minio.service;
+
 import com.fileioserver.minio.dto.BucketInfo;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -6,14 +7,16 @@ import software.amazon.awssdk.services.s3.model.*;
 
 import java.util.ArrayList;
 import java.util.List;
+
 @Service
-public class MinioService {
+public class MinioBucketService {
 
     private final S3Client s3Client;
 
-    public MinioService(S3Client s3Client) {
+    public MinioBucketService(S3Client s3Client) {
         this.s3Client = s3Client;
     }
+
     private void applyPublicReadPolicy(String bucketName) {
         String policy = """
                 {
@@ -35,12 +38,11 @@ public class MinioService {
                 .build());
     }
 
-
-    /** 
+    /**
      * 创建桶
      */
     public void createBucket(String bucketName, boolean isPublic) {
-    s3Client.createBucket(CreateBucketRequest.builder()
+        s3Client.createBucket(CreateBucketRequest.builder()
                 .bucket(bucketName)
                 .build());
 
@@ -49,9 +51,7 @@ public class MinioService {
             applyPublicReadPolicy(bucketName);
         }
 
-    
-}
-
+    }
 
     /**
      * 判断桶是否存在
@@ -66,44 +66,43 @@ public class MinioService {
             return false;
         }
     }
+
     private String getBucketAccess(String bucketName) {
-    try {
-        GetBucketPolicyResponse resp = s3Client.getBucketPolicy(
-                GetBucketPolicyRequest.builder()
-                        .bucket(bucketName)
-                        .build());
+        try {
+            GetBucketPolicyResponse resp = s3Client.getBucketPolicy(
+                    GetBucketPolicyRequest.builder()
+                            .bucket(bucketName)
+                            .build());
 
-        String policy = resp.policy();
-        // 策略里包含 Principal: "*" 且允许 GetObject，即为公开读
-        if (policy != null && policy.contains("\"*\"") && policy.contains("s3:GetObject")) {
-            return "public-read";
+            String policy = resp.policy();
+            // 策略里包含 Principal: "*" 且允许 GetObject，即为公开读
+            if (policy != null && policy.contains("\"*\"") && policy.contains("s3:GetObject")) {
+                return "public-read";
+            }
+            return "private";
+        } catch (Exception e) {
+            // 没有策略 = 私有
+            return "private";
         }
-        return "private";
-    } catch (Exception e) {
-        // 没有策略 = 私有
-        return "private";
-    } 
-}
-
+    }
 
     /**
      * 列出所有桶
      */
     public List<BucketInfo> listBucketDetails() {
-    List<Bucket> buckets = s3Client.listBuckets().buckets();
-    List<BucketInfo> result = new ArrayList<>();
+        List<Bucket> buckets = s3Client.listBuckets().buckets();
+        List<BucketInfo> result = new ArrayList<>();
 
-    for (Bucket bucket : buckets) {
-        BucketInfo info = new BucketInfo(bucket.name(), bucket.creationDate());
+        for (Bucket bucket : buckets) {
+            BucketInfo info = new BucketInfo(bucket.name(), bucket.creationDate());
 
-        // 查询权限
-        info.setAccess(getBucketAccess(bucket.name()));
+            // 查询权限
+            info.setAccess(getBucketAccess(bucket.name()));
 
-        result.add(info);
+            result.add(info);
+        }
+        return result;
     }
-    return result;
-}
-
 
     /**
      * 设置桶为公开只读（视频/图片直链访问必需）

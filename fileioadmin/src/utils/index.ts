@@ -1,6 +1,6 @@
 import { type FieldNamesProps } from "@/components/ProTable/interface";
 import { isArray } from "@/utils/is";
-
+import SparkMD5 from "spark-md5"
 const mode = import.meta.env.VITE_ROUTER_MODE;
 
 /**
@@ -267,4 +267,52 @@ export function findItemNested(enumData: any, callValue: any, value: string, chi
     if (current[value] === callValue) return current;
     if (current[children]) return findItemNested(current[children], callValue, value, children);
   }, null);
+}
+
+/**
+ * 转换文件大小
+ * @param bytes 字节数
+ * @returns 格式化后的大小字符串，如：123 B、1.23 KB、2.45 MB、3.67 GB、4.89 TB
+ */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 0) return '0 B';
+  if (bytes === 0) return '0 B';
+
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const base = 1024;
+  let index = 0;
+
+  while (bytes >= base && index < units.length - 1) {
+    bytes /= base;
+    index++;
+  }
+
+  return `${bytes.toFixed(2)} ${units[index]}`;
+}
+
+export function calcMD5(file:File) {
+  return new Promise((resolve) => {
+    const spark = new SparkMD5.ArrayBuffer()
+    const reader = new FileReader()
+    const chunkSize = 2 * 1024 * 1024
+    let currentChunk = 0
+    const chunks = Math.ceil(file.size / chunkSize)
+
+    reader.onload = (e) => {
+      spark.append(e.target.result)
+      currentChunk++
+      if (currentChunk < chunks) {
+        loadNext()
+      } else {
+        resolve(spark.end())
+      }
+    }
+
+    function loadNext() {
+      const start = currentChunk * chunkSize
+      const end = Math.min(start + chunkSize, file.size)
+      reader.readAsArrayBuffer(file.slice(start, end))
+    }
+    loadNext()
+  })
 }

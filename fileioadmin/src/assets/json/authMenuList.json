@@ -27,7 +27,24 @@
         "isFull": false,
         "isAffix": false,
         "isKeepAlive": true
-      }
+      },
+      "children": [
+        { "path": "/bucket/:bucket/object",
+          "name": "object",
+          "component": "/object/index",
+          "meta": {
+            "icon": "Coin",
+            "title": "对象管理",
+            "isLink": "",
+            "isHide": true,
+            "isFull": false,
+            "isAffix": false,
+            "isKeepAlive": true,
+            "activeMenu": "/bucket",
+            "pathKey": ["bucket"]
+          }
+        }
+      ]
     },
     {
       "path": "/user",

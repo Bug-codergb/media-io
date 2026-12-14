@@ -35,9 +35,27 @@ const globalStore = useGlobalStore();
 
 const breadcrumbList = computed(() => {
   let breadcrumbData = authStore.breadcrumbListGet[route.matched[route.matched.length - 1].path] ?? [];
+  const currentRoutePath = route?.matched[route.matched.length - 1]?.path
   // 🙅‍♀️不需要首页面包屑可删除以下判断
   if (breadcrumbData[0].path !== HOME_URL) {
     breadcrumbData = [{ path: HOME_URL, meta: { icon: "HomeFilled", title: "首页" } }, ...breadcrumbData];
+  }
+
+  if(currentRoutePath?.includes("/:")){
+    for(const r of breadcrumbData) {
+      if(r.path === currentRoutePath){
+        let title = r.meta.title;
+        for(const pathKey of route?.meta?.pathKey){
+          const params = route.params[pathKey]
+           if(params){
+             title = params;
+             break;
+           }
+        }
+        r.meta.title = title;
+        break;
+      }
+    }
   }
   return breadcrumbData;
 });

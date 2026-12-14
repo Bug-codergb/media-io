@@ -11,6 +11,7 @@ import { useGlobalStore } from "@/stores/modules/global";
 import Breadcrumb from "./components/Breadcrumb.vue";
 import CollapseIcon from "./components/CollapseIcon.vue";
 const globalStore = useGlobalStore();
+
 </script>
 
 <style scoped lang="scss">

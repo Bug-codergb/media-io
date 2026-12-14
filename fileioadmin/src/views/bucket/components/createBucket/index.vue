@@ -13,6 +13,11 @@ const emit = defineEmits(['success'])
 const rules={
   name:[
     { required: true, message: '桶名称不能为空', trigger: 'blur' },
+    {
+      pattern: /^[a-z0-9]([a-z0-9-]|(?<!\.)\.){1,61}[a-z0-9]$/,
+      message: '请输入正确的桶名称',
+      trigger: ['blur']
+    }
   ],
   isPublic:[
     { required: true, message: '属性不能为空', trigger: 'change' },
@@ -48,6 +53,7 @@ defineExpose({
 
 <template>
   <ProDrawer  v-model="isShow" title="创建桶" @confirm="handleConfirm" @cancal="handleCancel">
+    <div class="tip">桶名只能是小写字母、数字、-、.；首尾为字母或数字，不能连续出现点，不能 .- / -.，长度3~63</div>
     <el-form label-position="right" label-width="80" ref="formRef" :rules="rules" :model="formData">
       <el-form-item label="桶名称" prop="name">
         <el-input v-model="formData.name"  placeholder="请输入桶名称"/>
@@ -63,5 +69,9 @@ defineExpose({
 </template>
 
 <style scoped lang="scss">
-
+.tip{
+  font-size: 14px;
+  color:#a9abb1;
+  margin:0 0 18px 10px;
+}
 </style>

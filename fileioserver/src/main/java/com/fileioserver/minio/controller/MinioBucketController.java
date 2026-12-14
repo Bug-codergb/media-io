@@ -2,7 +2,7 @@ package com.fileioserver.minio.controller;
 
 import com.fileioserver.common.result.Result;
 import com.fileioserver.minio.dto.BucketInfo;
-import com.fileioserver.minio.service.MinioService;
+import com.fileioserver.minio.service.MinioBucketService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -11,11 +11,11 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/minio")
-public class MinioController {
+public class MinioBucketController {
 
-    private final MinioService minioService;
+    private final MinioBucketService minioService;
 
-    public MinioController(MinioService minioService) {
+    public MinioBucketController(MinioBucketService minioService) {
         this.minioService = minioService;
     }
 
@@ -43,14 +43,14 @@ public class MinioController {
             @PathVariable String bucketName) {
 
         if (!minioService.bucketExists(bucketName)) {
-            return Result.success("桶不存在: " + bucketName, null, null);
+            return Result.success("桶不存在: " + bucketName, null, 400);
         }
 
         try {
             minioService.deleteBucket(bucketName);
             return Result.success("删除成功: " + bucketName, null, null);
         } catch (Exception e) {
-            return Result.success("桶非空，无法删除。如需强制删除请加参数 force=true", null, null);
+            return Result.success("桶非空，无法删除", "桶非空，无法删除", 400);
         }
     }
 
