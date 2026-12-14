@@ -24,14 +24,10 @@ public class MinioUserController {
 
     /** 列出用户 GET /minio/console/user */
     @GetMapping
-    public Result<List<UserInfo>> listUsers() {
+    public Result<Map<String, UserInfo>> listUsers() {
         Map<String, UserInfo> users = userService.listAllUsers();
-        List<UserInfo> userList = new ArrayList<>();
-        for (String key : users.keySet()) {
-            UserInfo val = users.get(key);
-            userList.add(val);
-        }
-        return Result.success(userList);
+
+        return Result.success(users, null, null);
     }
 
     @PostMapping
@@ -39,13 +35,13 @@ public class MinioUserController {
 
         userService.createUser(userInfo.getAccessKey(), userInfo.getSecretKey());
 
-        return Result.success(null);
+        return Result.success(null, null, null);
     }
 
     @DeleteMapping("/{username}")
     public Result<Map<String, Object>> deleteUser(@PathVariable String username) {
         userService.deleteUser(username);
-        return Result.success(null);
+        return Result.success(null, null, null);
     }
 
 }

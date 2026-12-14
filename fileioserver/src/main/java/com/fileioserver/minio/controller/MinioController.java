@@ -24,23 +24,18 @@ public class MinioController {
      * POST http://localhost:8080/minio/bucket/test-bucket
      */
     @PostMapping("/bucket/{bucketName}")
-    public Map<String, Object> createBucket(@PathVariable String bucketName,
+    public Result<Object> createBucket(@PathVariable String bucketName,
             @RequestParam(defaultValue = "false") boolean isPublic) {
-        Map<String, Object> result = new HashMap<>();
         try {
             if (minioService.bucketExists(bucketName)) {
-                result.put("success", false);
-                result.put("message", "桶已存在: " + bucketName);
-                return result;
+
+                return Result.success(null, "桶已存在: " + bucketName, 400);
             }
             minioService.createBucket(bucketName, isPublic);
-            result.put("success", true);
-            result.put("message", "创建成功: " + bucketName);
+            return Result.success(null, "桶创建成功: " + bucketName, 200);
         } catch (Exception e) {
-            result.put("success", false);
-            result.put("message", "创建失败: " + e.getMessage());
+            return Result.success(null, "创建失败: " + e.getMessage(), 500);
         }
-        return result;
     }
 
     @DeleteMapping("/bucket/{bucketName}")
@@ -48,14 +43,14 @@ public class MinioController {
             @PathVariable String bucketName) {
 
         if (!minioService.bucketExists(bucketName)) {
-            return Result.success("桶不存在: " + bucketName);
+            return Result.success("桶不存在: " + bucketName, null, null);
         }
 
         try {
             minioService.deleteBucket(bucketName);
-            return Result.success("删除成功: " + bucketName);
+            return Result.success("删除成功: " + bucketName, null, null);
         } catch (Exception e) {
-            return Result.success("桶非空，无法删除。如需强制删除请加参数 force=true");
+            return Result.success("桶非空，无法删除。如需强制删除请加参数 force=true", null, null);
         }
     }
 
@@ -66,7 +61,7 @@ public class MinioController {
     @GetMapping("/buckets")
     public Result<List<BucketInfo>> listBuckets() {
         List<BucketInfo> buckets = minioService.listBucketDetails();
-        return Result.success(buckets);
+        return Result.success(buckets, null, null);
     }
 
     /**

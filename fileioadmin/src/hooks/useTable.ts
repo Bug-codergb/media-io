@@ -65,7 +65,7 @@ export const useTable = (
         data = dataCallBack(data);
       }
 
-      state.tableData = isPageable ? data.list : data;
+      state.tableData = isPageable ? data : data;
       // 解构后台返回的分页数据 (如果有分页更新分页信息)
       if (isPageable) {
         state.pageable.total = data.total;

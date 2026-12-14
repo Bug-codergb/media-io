@@ -1,13 +1,9 @@
 import http from "@/api";
 import { type ResPage, type User } from "@/api/interface/index";
 
-/**
- * @description 获取用户列表
- * @param params User.ReqUserParams
- * @returns Promise<ResPage<User.ResUserList>>
- */
+
 export const getUserList = (params: User.ReqUserParams) => {
-  return http.post<ResPage<User.ResUserList>>( `/user/list`, params);
+  return http.get<any>( `/minio/user`, params);
 };
 
 /**

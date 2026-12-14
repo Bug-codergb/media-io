@@ -21,10 +21,10 @@ public class VideoController {
     @GetMapping("/list")
     public Result<List<Video>> listAll() {
         List<Video> list = videoService.listAllVideo();
-        for (Video l : list){
+        for (Video l : list) {
             System.out.println(l.getName());
         }
 
-        return Result.success(list);
+        return Result.success(list, null, null);
     }
 }
