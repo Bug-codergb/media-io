@@ -103,12 +103,11 @@ public class MultipartUploadService {
         .build());
   }
   public String getMiniUploadUrl(ChunkUploadUrlRequest req) throws Exception {
-    String chunkPath = "smallFiles/"+req.getFileMd5()+"/"+req.getFileName();
-
+    //String chunkPath = "smallFiles/"+req.getFileMd5()+"/"+req.getFileName();
     return minioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
             .method(Method.PUT)
             .bucket(req.getBucket())
-            .object(chunkPath)
+            .object(req.getFileName())
             .expiry(URL_EXPIRE_MINUTES, TimeUnit.MINUTES)
             .build());
   }
@@ -159,7 +158,8 @@ public class MultipartUploadService {
             .build())
         .collect(Collectors.toList());
 
-    String finalPath = FINAL_PREFIX + "/" + req.getFileName();
+    System.out.println(req.getFileName());
+    String finalPath = req.getFileName();//FINAL_PREFIX + "/" + req.getFileName();
 
     // 服务端合并
     minioClient.composeObject(ComposeObjectArgs.builder()

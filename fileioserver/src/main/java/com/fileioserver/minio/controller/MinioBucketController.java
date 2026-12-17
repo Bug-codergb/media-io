@@ -2,6 +2,7 @@ package com.fileioserver.minio.controller;
 
 import com.fileioserver.common.result.Result;
 import com.fileioserver.minio.dto.BucketInfo;
+import com.fileioserver.minio.dto.Folder;
 import com.fileioserver.minio.service.MinioBucketService;
 import org.springframework.web.bind.annotation.*;
 
@@ -80,5 +81,14 @@ public class MinioBucketController {
             result.put("message", "设置失败: " + e.getMessage());
         }
         return result;
+    }
+    @PostMapping("/folder")
+    public Result<Object> createFolder(@RequestBody Folder req){
+        try{
+            minioService.createFolder(req.getBucket(),req.getFolderName());
+            return Result.success(null,"ok",200);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }

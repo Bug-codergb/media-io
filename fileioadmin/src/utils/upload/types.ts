@@ -8,7 +8,14 @@
  * - error     上传失败（可手动重试）
  * - canceled  已取消（整体从队列移除）
  */
-export type UploadStatus = "waiting" | "hashing" | "uploading" | "paused" | "success" | "error" | "canceled";
+export type UploadStatus =
+  | "waiting"
+  | "hashing"
+  | "uploading"
+  | "paused"
+  | "success"
+  | "error"
+  | "canceled";
 
 /** 上传配置项 */
 export interface UploadConfig {
@@ -31,6 +38,7 @@ export interface UploadTask {
   fileName: string;
   fileSize: number;
   bucket: string;
+  object: string;
   /** 是否大文件（分片上传） */
   isLarge: boolean;
   /** 当前状态 */

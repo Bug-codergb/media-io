@@ -1,10 +1,13 @@
 package com.fileioserver.minio.service;
 
 import com.fileioserver.minio.dto.BucketInfo;
+import io.minio.PutObjectArgs;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
 
+import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -137,5 +140,17 @@ public class MinioBucketService {
                 .bucket(bucketName)
                 .build());
         System.out.println("桶删除成功: " + bucketName);
+    }
+    public void createFolder(String bucket,String folderKey){
+        if (!folderKey.endsWith("/")) {
+            folderKey += "/";
+        }
+        PutObjectRequest req = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(folderKey)
+                .build();
+
+        // RequestBody.empty() 就是 0 字节
+        s3Client.putObject(req, RequestBody.empty());
     }
 }

@@ -22,9 +22,13 @@ interface UploadRow {
   errorMsg?: string;
 }
 
-const props = withDefaults(defineProps<{ bucket?: string }>(), {
-  bucket: "test-public",
-});
+const props = withDefaults(
+  defineProps<{ bucket?: string; object?: string }>(),
+  {
+    bucket: "",
+    object: "",
+  },
+);
 
 const isShow = ref(false);
 const fileInputRef = ref<HTMLInputElement>();
@@ -83,8 +87,9 @@ const startUpload = () => {
     ElMessage.warning("请选择文件");
     return;
   }
+
   for (const row of pending) {
-    row.taskId = manager.addFile(row.file, props.bucket);
+    row.taskId = manager.addFile(row.file, props.bucket, props.object?.trim());
     row.status = "waiting";
   }
 };
@@ -153,6 +158,7 @@ defineExpose({ showDrawer });
     <template #footer>
       <span></span>
     </template>
+    <div class="upload-dir">根目录/{{ object || "" }}</div>
     <div class="upload-tip">
       大小文件共用 {{ 5 }} 个并发槽位，大文件分片并发 {{ 8 }}，分片失败自动重试
       {{ 3 }} 次；超过 10MB 的文件自动分片（10MB/片）
@@ -266,6 +272,11 @@ defineExpose({ showDrawer });
   font-size: 13px;
   color: #909399;
   margin-bottom: 6px;
+}
+.upload-dir {
+  margin-bottom: 16px;
+  color: #606266;
+  font-size: 14px;
 }
 .control-btn {
   display: flex;

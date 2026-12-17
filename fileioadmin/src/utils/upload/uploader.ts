@@ -7,9 +7,13 @@ import {
   getMiniFilePresignedUrl,
   initMultipartUpload,
   mergeMultipartUpload,
-  putToPresignedUrl
+  putToPresignedUrl,
 } from "./request";
-import { type UploadConfig, type UploadTask, type UploadTaskListener } from "./types";
+import {
+  type UploadConfig,
+  type UploadTask,
+  type UploadTaskListener,
+} from "./types";
 
 /** 运行时任务：在对外任务信息基础上附带调度所需的内部字段 */
 interface RuntimeTask extends UploadTask {
@@ -31,7 +35,8 @@ export interface UploadManagerOptions {
   onTaskChange?: UploadTaskListener;
 }
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function removeFromArray<T>(array: T[], item: T): void {
   const index = array.indexOf(item);
@@ -68,7 +73,7 @@ export class UploadManager {
    * 添加文件进入上传队列（自动开始调度），返回任务 id
    * 通过 onTaskChange 实时接收该任务的状态与进度
    */
-  addFile(file: File, bucket: string): string {
+  addFile(file: File, bucket: string, object: string): string {
     const isLarge = file.size > this.config.largeFileThreshold;
     const task: RuntimeTask = {
       id: generateUUID(),
@@ -76,6 +81,7 @@ export class UploadManager {
       fileName: file.name,
       fileSize: file.size,
       bucket,
+      object,
       isLarge,
       chunkSize: this.config.chunkSize,
       status: "waiting",
@@ -85,7 +91,7 @@ export class UploadManager {
       progress: 0,
       hashProgress: 0,
       abortController: null,
-      skipResume: false
+      skipResume: false,
     };
     this.tasks.set(task.id, task);
     this.waitingQueue.push(task);
@@ -103,7 +109,12 @@ export class UploadManager {
   pause(id: string): void {
     const task = this.tasks.get(id);
     if (!task) return;
-    if (task.status !== "waiting" && task.status !== "hashing" && task.status !== "uploading") return;
+    if (
+      task.status !== "waiting" &&
+      task.status !== "hashing" &&
+      task.status !== "uploading"
+    )
+      return;
     removeFromArray(this.waitingQueue, task);
     task.status = "paused";
     // 取消在途网络请求（正在上传的分片 / 初始化请求）
@@ -168,7 +179,12 @@ export class UploadManager {
   removeTask(id: string): void {
     const task = this.tasks.get(id);
     if (!task) return;
-    if (task.status !== "success" && task.status !== "canceled" && task.status !== "error") return;
+    if (
+      task.status !== "success" &&
+      task.status !== "canceled" &&
+      task.status !== "error"
+    )
+      return;
     removeFromArray(this.waitingQueue, task);
     this.tasks.delete(id);
   }
@@ -179,7 +195,10 @@ export class UploadManager {
 
   /** 调度：将队列头部任务补入空闲文件槽位 */
   private schedule(): void {
-    while (this.activeCount < this.config.maxConcurrentFiles && this.waitingQueue.length > 0) {
+    while (
+      this.activeCount < this.config.maxConcurrentFiles &&
+      this.waitingQueue.length > 0
+    ) {
       const task = this.waitingQueue.shift()!;
       if (task.status !== "waiting") continue;
       this.activeCount++;
@@ -220,7 +239,7 @@ export class UploadManager {
     task.hashProgress = 0;
     this.notify(task);
     if (!task.fileMd5) {
-      task.fileMd5 = await calcFileMD5(task.file, percent => {
+      task.fileMd5 = await calcFileMD5(task.file, (percent) => {
         task.hashProgress = percent;
         this.notify(task);
       });
@@ -234,9 +253,9 @@ export class UploadManager {
         fileName: task.fileName,
         fileMd5: task.fileMd5,
         fileSize: task.fileSize,
-        chunkSize: task.chunkSize
+        chunkSize: task.chunkSize,
       },
-      signal
+      signal,
     );
     if (this.isInterrupted(task)) return;
 
@@ -250,10 +269,16 @@ export class UploadManager {
     // 恢复：合并后端返回的已上传分片与本地记录（两者取并集，重复分片 PUT 幂等）
     const uploadedSet = task.skipResume
       ? task.uploadedChunkSet
-      : new Set<number>([...(initData.uploadedChunks ?? []), ...task.uploadedChunkSet]);
+      : new Set<number>([
+          ...(initData.uploadedChunks ?? []),
+          ...task.uploadedChunkSet,
+        ]);
     task.uploadedChunkSet = uploadedSet;
     task.uploadedChunks = uploadedSet.size;
-    task.progress = task.totalChunks > 0 ? Math.round((uploadedSet.size / task.totalChunks) * 100) : 0;
+    task.progress =
+      task.totalChunks > 0
+        ? Math.round((uploadedSet.size / task.totalChunks) * 100)
+        : 0;
     task.status = "uploading";
     this.notify(task);
 
@@ -263,17 +288,27 @@ export class UploadManager {
       if (!uploadedSet.has(i)) pendingChunks.push(i);
     }
     let cursor = 0;
-    const workerCount = Math.min(this.config.maxConcurrentChunks, pendingChunks.length);
+    const workerCount = Math.min(
+      this.config.maxConcurrentChunks,
+      pendingChunks.length,
+    );
     const workers = Array.from({ length: workerCount }, () =>
-      this.runChunkWorker(task, pendingChunks, () => cursor++, signal)
+      this.runChunkWorker(task, pendingChunks, () => cursor++, signal),
     );
     await Promise.all(workers);
     if (this.isInterrupted(task)) return;
 
     // 4. 全部分片上传完毕，调用合并接口
     await mergeMultipartUpload(
-      { bucket: task.bucket, fileMd5: task.fileMd5!, fileName: task.fileName, totalChunks: task.totalChunks },
-      signal
+      {
+        bucket: task.bucket,
+        fileMd5: task.fileMd5!,
+        fileName: task.object
+          ? `${task.object}${task.fileName}`
+          : task.fileName,
+        totalChunks: task.totalChunks,
+      },
+      signal,
     );
     if (this.isInterrupted(task)) return;
     this.markSuccess(task);
@@ -284,7 +319,7 @@ export class UploadManager {
     task: RuntimeTask,
     pendingChunks: number[],
     nextChunk: () => number,
-    signal: AbortSignal
+    signal: AbortSignal,
   ): Promise<void> {
     while (true) {
       if (task.status !== "uploading") return; // 暂停/取消/失败
@@ -299,15 +334,21 @@ export class UploadManager {
           // 每次尝试都重新获取预签名 URL（URL 可能过期）
           const urlRes = await getChunkPresignedUrl(
             { bucket: task.bucket, fileMd5: task.fileMd5!, chunkNumber },
-            signal
+            signal,
           );
           const start = chunkNumber * task.chunkSize;
           const end = Math.min(start + task.chunkSize, task.fileSize);
-          await putToPresignedUrl(urlRes.data.uploadUrl, task.file.slice(start, end), signal);
+          await putToPresignedUrl(
+            urlRes.data.uploadUrl,
+            task.file.slice(start, end),
+            signal,
+          );
 
           task.uploadedChunkSet.add(chunkNumber);
           task.uploadedChunks = task.uploadedChunkSet.size;
-          task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
+          task.progress = Math.round(
+            (task.uploadedChunks / task.totalChunks) * 100,
+          );
           this.notify(task);
           break; // 本分片成功，处理下一个
         } catch (error) {
@@ -332,7 +373,7 @@ export class UploadManager {
       task.status = "hashing";
       task.hashProgress = 0;
       this.notify(task);
-      task.fileMd5 = await calcFileMD5(task.file, percent => {
+      task.fileMd5 = await calcFileMD5(task.file, (percent) => {
         task.hashProgress = percent;
         this.notify(task);
       });
@@ -347,8 +388,14 @@ export class UploadManager {
       if (task.status !== "uploading") return;
       try {
         const urlRes = await getMiniFilePresignedUrl(
-          { bucket: task.bucket, fileName: task.fileName, fileMd5: task.fileMd5 },
-          signal
+          {
+            bucket: task.bucket,
+            fileName: task.object
+              ? `${task.object}${task.fileName}`
+              : task.fileName,
+            fileMd5: task.fileMd5,
+          },
+          signal,
         );
         await putToPresignedUrl(urlRes.data.uploadUrl, task.file, signal);
         this.markSuccess(task);
@@ -357,7 +404,8 @@ export class UploadManager {
         if (task.status !== "uploading") return; // 暂停/取消
         if (attempt >= this.config.retryCount) {
           task.status = "error";
-          task.errorMsg = error instanceof Error ? error.message : String(error);
+          task.errorMsg =
+            error instanceof Error ? error.message : String(error);
           this.notify(task);
           return;
         }
@@ -368,7 +416,11 @@ export class UploadManager {
 
   /** 任务已被暂停/取消/失败（每阶段 await 之后检查） */
   private isInterrupted(task: RuntimeTask): boolean {
-    return task.status === "paused" || task.status === "canceled" || task.status === "error";
+    return (
+      task.status === "paused" ||
+      task.status === "canceled" ||
+      task.status === "error"
+    );
   }
 
   private markSuccess(task: RuntimeTask): void {
@@ -379,7 +431,11 @@ export class UploadManager {
   }
 
   /** 判定文件失败：标记状态并中断其余在途分片请求 */
-  private markFileFailed(task: RuntimeTask, chunkNumber: number, error: unknown): void {
+  private markFileFailed(
+    task: RuntimeTask,
+    chunkNumber: number,
+    error: unknown,
+  ): void {
     if (task.status === "uploading") {
       task.status = "error";
       task.errorMsg = `分片 ${chunkNumber} 上传失败：${error instanceof Error ? error.message : String(error)}`;
