@@ -28,6 +28,52 @@ export namespace Upload {
   export interface ResFileUrl {
     fileUrl: string;
   }
+
+  // 大文件上传初始化参数
+  export interface ReqUploadInit {
+    bucket: string;
+    fileName: string;
+    fileMd5: string;
+    fileSize: number;
+    chunkSize: number;
+  }
+
+  // 大文件上传初始化响应
+  export interface ResUploadInit {
+    /** 已上传的分片序号数组（断点续传） */
+    uploadedChunks: number[];
+    /** 是否已上传过（秒传） */
+    finished: boolean;
+    /** 总分片数 */
+    totalChunks: number;
+  }
+
+  // 获取分片预签名 URL 参数
+  export interface ReqChunkUrl {
+    bucket: string;
+    fileMd5: string;
+    chunkNumber: number;
+  }
+
+  // 分片预签名 URL 响应
+  export interface ResChunkUrl {
+    uploadUrl: string;
+  }
+
+  // 合并分片参数
+  export interface ReqMergeChunk {
+    bucket: string;
+    fileMd5: string;
+    fileName: string;
+    totalChunks: number;
+  }
+
+  // 小文件上传预签名 URL 参数
+  export interface ReqMiniFileUrl {
+    bucket: string;
+    fileName: string;
+    fileMd5: string;
+  }
 }
 
 // 登录模块

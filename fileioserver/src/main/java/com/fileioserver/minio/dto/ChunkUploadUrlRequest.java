@@ -8,4 +8,5 @@ public class ChunkUploadUrlRequest {
   private String bucket;
   private String fileMd5;
   private Integer chunkNumber; // 分片序号，从 0 开始
+  private String fileName;
 }

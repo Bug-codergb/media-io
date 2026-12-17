@@ -23,6 +23,7 @@ public class MultipartUploadService {
 
   /** 分片临时目录前缀 */
   private static final String CHUNK_PREFIX = ".chunks/";
+
   /** 最终文件目录 */
   private static final String FINAL_PREFIX = "files/";
   /** 预签名URL有效期（分钟） */
@@ -59,8 +60,9 @@ public class MultipartUploadService {
     resp.setFileMd5(fileMd5);
     resp.setTotalChunks(totalChunks);
     resp.setChunkSize(chunkSize);
-    resp.setFinalPath(FINAL_PREFIX + fileMd5 + "/" + req.getFileName());
+    resp.setFinalPath(FINAL_PREFIX + req.getFileName());
 
+    System.out.println(resp.getFinalPath());
     // 检查最终文件是否已存在（秒传）
     String finalPath = resp.getFinalPath();
     try {
@@ -100,6 +102,16 @@ public class MultipartUploadService {
         .expiry(URL_EXPIRE_MINUTES, TimeUnit.MINUTES)
         .build());
   }
+  public String getMiniUploadUrl(ChunkUploadUrlRequest req) throws Exception {
+    String chunkPath = "smallFiles/"+req.getFileMd5()+"/"+req.getFileName();
+
+    return minioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+            .method(Method.PUT)
+            .bucket(req.getBucket())
+            .object(chunkPath)
+            .expiry(URL_EXPIRE_MINUTES, TimeUnit.MINUTES)
+            .build());
+  }
 
   /**
    * 3. 查询某个分片是否已上传（前端重试时用）
@@ -129,6 +141,8 @@ public class MultipartUploadService {
     // 校验所有分片是否都已上传
     List<Integer> uploaded = listUploadedChunks(bucket, fileMd5, totalChunks);
     if (uploaded.size() < totalChunks) {
+      System.out.println(uploaded.size());
+      System.out.println(totalChunks);
       List<Integer> missing = new ArrayList<>();
       for (int i = 0; i < totalChunks; i++) {
         if (!uploaded.contains(i))
@@ -145,7 +159,7 @@ public class MultipartUploadService {
             .build())
         .collect(Collectors.toList());
 
-    String finalPath = FINAL_PREFIX + fileMd5 + "/" + req.getFileName();
+    String finalPath = FINAL_PREFIX + "/" + req.getFileName();
 
     // 服务端合并
     minioClient.composeObject(ComposeObjectArgs.builder()
@@ -190,7 +204,7 @@ public class MultipartUploadService {
    * 查询已上传的分片序号列表
    */
   private List<Integer> listUploadedChunks(String bucket, String fileMd5, int totalChunks) throws Exception {
-    String prefix = CHUNK_PREFIX + fileMd5 + "/";
+    String prefix = CHUNK_PREFIX+fileMd5+"/";
     List<Integer> uploaded = new ArrayList<>();
 
     Iterable<Result<Item>> results = minioClient.listObjects(ListObjectsArgs.builder()
@@ -204,6 +218,7 @@ public class MultipartUploadService {
       String name = item.objectName();
       // 提取分片序号
       String numStr = name.substring(prefix.length());
+      System.out.println(numStr);
       try {
         int num = Integer.parseInt(numStr);
         if (num >= 0 && num < totalChunks) {
@@ -211,6 +226,7 @@ public class MultipartUploadService {
         }
       } catch (NumberFormatException e) {
         // 忽略非数字文件
+        System.out.println(e.getMessage()+"message");
       }
     }
 

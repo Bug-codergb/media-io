@@ -44,7 +44,18 @@ public class MultipartUploadController {
       return Result.success(null, "获取上传地址失败: " + e.getMessage(), 500);
     }
   }
-
+  /*
+      获取小文件直传URL
+   */
+  @PostMapping("/mini-file-url")
+  public Result<Map<String, String>> getMiniFILEUrl(@RequestBody ChunkUploadUrlRequest req) {
+    try {
+      String url = multipartService.getMiniUploadUrl(req);
+      return Result.success(Map.of("uploadUrl", url), "获取上传地址成功", 200);
+    } catch (Exception e) {
+      return Result.success(null, "获取上传地址失败: " + e.getMessage(), 500);
+    }
+  }
   /**
    * 3. 查询单个分片是否已上传
    * GET /minio/multipart/chunk-exists?bucket=xx&fileMd5=xx&chunkNumber=0

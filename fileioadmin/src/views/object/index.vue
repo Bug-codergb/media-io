@@ -10,7 +10,7 @@
         <el-button type="primary" @click="handleUploadFile">文件上传</el-button>
       </template>
     </ProTable>
-    <UploadFile ref="uploadFileRef"/>
+    <UploadFile ref="uploadFileRef" :bucket="(route.params.bucket as string) || 'test-public'"/>
   </div>
 </template>
 <script setup lang="tsx">
