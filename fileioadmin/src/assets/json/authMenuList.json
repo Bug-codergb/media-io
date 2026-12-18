@@ -60,6 +60,34 @@
         "isAffix": false,
         "isKeepAlive": false
       }
+    },
+    {
+      "path": "/user-group",
+      "name": "user-group",
+      "component": "/userGroup/index",
+      "meta": {
+        "icon": "Tickets",
+        "title": "用户组管理",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": false
+      }
+    },
+    {
+      "path": "/policy",
+      "name": "policy",
+      "component": "/policy/index",
+      "meta": {
+        "icon": "Connection",
+        "title": "策略管理",
+        "isLink": "",
+        "isHide": false,
+        "isFull": false,
+        "isAffix": false,
+        "isKeepAlive": false
+      }
     }
   ],
   "msg": "成功"
