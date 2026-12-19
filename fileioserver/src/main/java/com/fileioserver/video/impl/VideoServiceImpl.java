@@ -15,4 +15,5 @@ public class VideoServiceImpl extends ServiceImpl<VideoMapper, Video> implements
     public List<Video> listAllVideo() {
         return this.list();
     }
+
 }

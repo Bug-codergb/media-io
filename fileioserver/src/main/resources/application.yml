@@ -6,6 +6,11 @@ spring:
     url: jdbc:mysql://localhost:3306/video-io?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     username: root
     password: guobin250520
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: admin
+    password: guobin250520@
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true

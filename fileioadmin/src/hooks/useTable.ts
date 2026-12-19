@@ -61,14 +61,19 @@ export const useTable = (
       // 先把初始化参数和分页参数放到总参数里面
       Object.assign(state.totalParam, initParam, isPageable ? pageParam.value : {});
       let { data } = await api({ ...state.searchInitParam, ...state.totalParam });
+      const responseTotal = data?.total;
       if (dataCallBack) {
         data = dataCallBack(data);
       }
 
-      state.tableData = isPageable ? data : data;
+      const tableList = Array.isArray(data) ? data : data?.list;
+      state.tableData = isPageable && Array.isArray(tableList) ? tableList : data;
       // 解构后台返回的分页数据 (如果有分页更新分页信息)
       if (isPageable) {
-        state.pageable.total = data.total;
+        const total = Number(
+          data?.total ?? responseTotal ?? (Array.isArray(tableList) ? tableList.length : 0)
+        );
+        state.pageable.total = Number.isFinite(total) && total >= 0 ? total : 0;
       }
     } catch (error) {
       if (requestError) {

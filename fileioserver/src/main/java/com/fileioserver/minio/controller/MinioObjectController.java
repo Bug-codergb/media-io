@@ -56,7 +56,8 @@ public class MinioObjectController {
   @GetMapping("/url/{bucket}/{*key}")
   public Result<String> getPresignedGetUrl(@PathVariable String bucket, @PathVariable  String key, @RequestParam int expireSeconds) {
     try{
-      String URL = fileService.getPresignedGetUrl(bucket,key,expireSeconds);
+      String objectKey = key.replaceFirst("^/+","");
+      String URL = fileService.getPresignedGetUrl(bucket,objectKey,expireSeconds);
       return Result.success(URL,"success",200);
     } catch (Exception e) {
       return Result.success(null,e.getMessage(),500);

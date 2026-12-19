@@ -39,7 +39,6 @@
 import { ref, defineExpose } from "vue";
 import ProDrawer from "@/components/ProDrawer/index.vue";
 import { getObjecDetial, getObjecPreviewURL } from "@/api/modules/object";
-import { number } from "echarts/core";
 interface IFormData {
   name: string;
   lastModified: string;

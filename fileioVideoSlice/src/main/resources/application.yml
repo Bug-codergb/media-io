@@ -1,0 +1,18 @@
+server:
+  port: 8082
+spring:
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: admin
+    password: guobin250520@
+    listener:
+      simple:
+        default-requeue-rejected: false
+minio:
+  endpoint: http://localhost:9000
+  console-url: http://localhost:9001
+  access-key: admin
+  secret-key: password
+ffmpeg:
+  executable: ffmpeg
