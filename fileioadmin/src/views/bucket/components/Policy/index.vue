@@ -30,18 +30,22 @@ const isShow = ref(false);
 const showDrawer = async (record: any) => {
   isShow.value = true;
   let policy: string = "";
-  const res = await getBucket({ bucket: record.name });
-  if (res.code === 200) {
-    policy = res.data as string;
+  try {
+    const res = await getBucket({ bucket: record.name });
+    if (res.code === 200) {
+      policy = res.data as string;
+    }
+  } catch (_e) {
+  } finally {
+    nextTick(() => {
+      initMonaco(policy);
+    });
   }
-  nextTick(() => {
-    initMonaco(policy);
-  });
 };
 function initMonaco(_policy: string) {
-  const policyObj = JSON.parse(_policy);
+  const policyObj = _policy ? JSON.parse(_policy) : null;
   // 后端返回的 JSON 先在前端美化，再交给编辑器
-  const policy = JSON.stringify(policyObj, null, 2);
+  const policy = policyObj ? JSON.stringify(policyObj, null, 2) : "";
   monaco.json.jsonDefaults.setDiagnosticsOptions({
     validate: true,
     allowComments: false,
@@ -54,13 +58,12 @@ function initMonaco(_policy: string) {
     ],
   });
   if (!editorRef.value) return;
+
+  const defaultPolicy =
+    policy || JSON.stringify({ Version: "2012-10-17", Statement: [] }, null, 2);
+
   editor.value = monaco.editor.create(editorRef.value, {
-    value:
-      policy ??
-      `{
-      "Version": "2012-10-17",
-      "Statement": []
-    }`,
+    value: defaultPolicy,
     language: "json",
     automaticLayout: true,
     theme: "vs",

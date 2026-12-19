@@ -1,19 +1,27 @@
 package com.fileioserver.minio.controller;
 
 import com.fileioserver.common.result.Result;
+import com.fileioserver.minio.dto.MinioObject;
 import com.fileioserver.minio.dto.MinioPageResult;
 import com.fileioserver.minio.service.MinioBucketService;
 import com.fileioserver.minio.service.MinioObjectService;
 
+import io.minio.GetPresignedObjectUrlArgs;
+import io.minio.Http;
+import io.minio.MinioClient;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/minio/object")
 public class MinioObjectController {
+  private final MinioClient minioClient;
   private final MinioObjectService fileService;
 
-  public MinioObjectController(MinioObjectService fileService) {
+  public MinioObjectController(MinioObjectService fileService,MinioClient minioClient) {
     this.fileService = fileService;
+    this.minioClient = minioClient;
   }
 
   /**
@@ -33,6 +41,25 @@ public class MinioObjectController {
       return Result.success(result, null, 200);
     } catch (Exception e) {
       return Result.success(null, "查询文件列表失败: " + e.getMessage(), 500);
+    }
+  }
+  @GetMapping("/{bucket}/{*key}")
+  public Result<MinioObject> getObjectDetail(@PathVariable String bucket, @PathVariable String key){
+    try{
+      System.out.println(key);
+      MinioObject minioObject = fileService.getObjectDetail(bucket,key);
+      return Result.success(minioObject,"success",200);
+    } catch (Exception e) {
+      return Result.success(null,e.getMessage(),500);
+    }
+  }
+  @GetMapping("/url/{bucket}/{*key}")
+  public Result<String> getPresignedGetUrl(@PathVariable String bucket, @PathVariable  String key, @RequestParam int expireSeconds) {
+    try{
+      String URL = fileService.getPresignedGetUrl(bucket,key,expireSeconds);
+      return Result.success(URL,"success",200);
+    } catch (Exception e) {
+      return Result.success(null,e.getMessage(),500);
     }
   }
 }

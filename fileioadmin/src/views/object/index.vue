@@ -31,6 +31,7 @@
       :bucket="initParam.bucket ?? ''"
       @onFolderCreated="handleFolderCreated"
     />
+    <Detail ref="detailRef" :bucket="initParam.bucket" />
   </div>
 </template>
 <script setup lang="tsx">
@@ -42,6 +43,7 @@ import { useRoute } from "vue-router";
 import { formatFileSize } from "../../utils";
 import SearchForm from "./components/SearchForm/index.vue";
 import CreateFolder from "./components/CreateFolder/index.vue";
+import Detail from "./components/Detail/index.vue";
 const route = useRoute();
 const searchForm = ref();
 const initParam = reactive({
@@ -52,6 +54,7 @@ const initParam = reactive({
 const uploadFileRef = ref();
 const createFolderRef = ref();
 const proTableRef = ref();
+const detailRef = ref();
 const columns = reactive([
   {
     prop: "path",
@@ -98,12 +101,29 @@ const columns = reactive([
     prop: "size",
     label: "大小",
     render: (scope: Record<string, any>) => {
-      return formatFileSize(scope.row.size);
+      return scope.row.isDir ? "--" : formatFileSize(scope.row.size);
     },
   },
   {
     label: "更新时间",
     prop: "lastModified",
+  },
+  {
+    label: "操作",
+    prop: "action",
+    width: 140,
+    render: (scope: any) => {
+      return (
+        <el-space>
+          {!scope.row.isDir && (
+            <el-link type="primary" onClick={() => handleShowDetail(scope.row)}>
+              详情
+            </el-link>
+          )}
+          <el-link type="danger">删除</el-link>
+        </el-space>
+      );
+    },
   },
 ]);
 const dataCallback = (val: Record<string, any>) => {
@@ -147,6 +167,12 @@ const handleCreateFoler = () => {
 
 const handleFolderCreated = () => {
   proTableRef.value?.getTableList();
+};
+const handleShowDetail = (record: any) => {
+  detailRef.value.showDrawer({
+    ...record,
+    bucket: initParam.bucket,
+  });
 };
 </script>
 

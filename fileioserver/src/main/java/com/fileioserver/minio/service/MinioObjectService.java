@@ -1,25 +1,34 @@
 package com.fileioserver.minio.service;
 
 import com.fileioserver.minio.dto.MinioFile;
+import com.fileioserver.minio.dto.MinioObject;
 import com.fileioserver.minio.dto.MinioPageResult;
-import io.minio.ListObjectsArgs;
-import io.minio.MinioClient;
-import io.minio.Result;
+import io.minio.*;
 import io.minio.messages.Item;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 public class MinioObjectService {
   private final MinioClient minioClient;
+  private final S3Client s3Client;
   private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-  public MinioObjectService(MinioClient minioClient) {
+  public MinioObjectService(MinioClient minioClient,S3Client s3Client) {
     this.minioClient = minioClient;
+    this.s3Client = s3Client;
   }
 
   /**
@@ -101,5 +110,40 @@ public class MinioObjectService {
 
     pageResult.setRecords(records);
     return pageResult;
+  }
+  public MinioObject getObjectDetail(String bucket,String key){
+    try{
+      HeadObjectResponse resp = s3Client.headObject(
+              HeadObjectRequest.builder()
+                      .bucket(bucket)
+                      .key(key)
+                      // 如需查指定版本，加上 .versionId("xxx")
+                      .build()
+      );
+      MinioObject minioObject  = new MinioObject();
+      minioObject.setEtag(resp.eTag());
+      minioObject.setSize(resp.contentLength());
+      minioObject.setMimeType(resp.contentType());
+      minioObject.setLastModified(resp.lastModified());
+      return minioObject;
+    } catch (Exception e) {
+      return null;
+    }
+  }
+  public String getPresignedGetUrl(String bucketName,String key,int expireSeconds) {
+    try{
+      return minioClient.getPresignedObjectUrl(
+              GetPresignedObjectUrlArgs.builder()
+                      .method(Http.Method.GET)
+                      .bucket(bucketName)
+                      .object(key)
+                      .expiry(expireSeconds, TimeUnit.SECONDS)
+                      .build()
+      );
+
+    } catch (Exception e) {
+      log.info(e.getMessage());
+      return null;
+    }
   }
 }

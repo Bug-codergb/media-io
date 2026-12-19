@@ -33,7 +33,8 @@ public class PolicyController {
             String policy = policyService.getBucketPolicy(bucketName);
             return Result.success(policy, "获取成功:", 200);
         } catch (Exception e) {
-            return Result.success(null,   e.getMessage(), 400);
+            String message = e.getMessage();
+            return Result.success(null,   message.contains("not exist") ? "桶策略不存在":message, 400);
         }
     }
 }
